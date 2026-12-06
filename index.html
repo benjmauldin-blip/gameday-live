@@ -245,20 +245,20 @@ async function drawMap(d){
   for(const rd of order){
     const r=byId[rd.id];
     if(measuredAny&&!r){   // road not measured that day (older games used fewer roads)
-      L.polyline(rd.pts,{color:css('--off'),weight:3,opacity:.45,dashArray:'2 7'}).addTo(LYR.roads).bindTooltip(`${esc(rd.name)}<br>Not measured that day`,{sticky:true});
+      L.polyline(rd.pts,{color:css('--off'),weight:2,opacity:.45,dashArray:'2 6'}).addTo(LYR.roads).bindTooltip(`${esc(rd.name)}<br>Not measured that day`,{sticky:true});
       continue;
     }
-    const m=r?(r.excluded?null:r.extra_min):null, w=m==null?5:m<5?6:m<15?8:10;
-    L.polyline(rd.pts,{color:'#fff',weight:w+4,opacity:.9}).addTo(LYR.roads);
+    const m=r?(r.excluded?null:r.extra_min):null, w=m==null?3:m<5?3.5:m<15?5:6;
+    L.polyline(rd.pts,{color:'#fff',weight:w+2,opacity:.7}).addTo(LYR.roads);
     const body=!r?'No data yet':r.excluded?'Eastbound closed on game days, left out of totals':
       `${r.now_min} min to drive now, normally ${r.normal_min}<br><b>${r.extra_min<0.5?'No delay':'+'+r.extra_min+' min'}</b>`+(r.peak_extra_min>=0.5?`<br>Worst: +${r.peak_extra_min} min at ${fmt(r.peak_at)}`:'');
-    L.polyline(rd.pts,{color:colorFor(m),weight:w,opacity:.95,dashArray:r&&r.excluded?'8 8':null}).addTo(LYR.roads).bindTooltip(`<b>${esc(rd.name)}</b><br>${body}`,{sticky:true});
+    L.polyline(rd.pts,{color:colorFor(m),weight:w,opacity:.85,dashArray:r&&r.excluded?'8 8':null}).addTo(LYR.roads).bindTooltip(`<b>${esc(rd.name)}</b><br>${body}`,{sticky:true});
   }
   const secs=await loadSections(d); let nSec=0;
   for(const [id,list] of Object.entries(secs||{})) for(const sec of list||[]){
     if(!sec.pts||sec.pts.length<2) continue; nSec++;
     const rd=LROADS.find(x=>x.id===id);
-    L.polyline(sec.pts,{color:'#111',weight:4,dashArray:'6 5',opacity:.95}).addTo(LYR.secs)
+    L.polyline(sec.pts,{color:'#111',weight:3,dashArray:'6 5',opacity:.95}).addTo(LYR.secs)
       .bindTooltip(`<b>Slow stretch</b><br>${esc(rd?rd.name:id)}${sec.mph!=null?'<br>'+sec.mph+' mph':''}${sec.delay_sec?` · +${Math.round(sec.delay_sec/6)/10} min here`:''}`,{sticky:true});
   }
   const EV=recentEvents(d);
