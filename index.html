@@ -44,6 +44,11 @@ button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .card h2{font-size:14.5px;margin:0 0 6px}
 svg{display:block;width:100%;height:auto}
+#map svg{width:auto;height:auto;max-width:none}
+#map{height:460px;border-radius:10px;overflow:hidden;z-index:0}
+.base{filter:grayscale(1) brightness(1.04) contrast(.9)}
+@media (prefers-color-scheme:dark){.base{filter:grayscale(1) invert(.9) brightness(.9)}}
+.leaflet-tooltip{font-size:13px;line-height:1.4}
 .key{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:6px}
 .key i{display:inline-block;width:18px;height:6px;border-radius:3px;margin-right:5px;vertical-align:middle}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
@@ -113,9 +118,9 @@ tr.ex td{color:var(--muted)}
   <div class="grid2">
     <div class="card">
       <h2>Roads right now</h2>
-      <svg id="map" role="img" aria-label="Map of measured roads colored by extra drive time"></svg>
+      <div id="map" role="img" aria-label="Map of measured roads colored by extra drive time"></div>
       <div class="key" id="key"></div>
-      <div class="sub" id="unm" hidden style="margin-top:4px">Faint dotted lines: roads added after this game, so not measured that day.</div>
+      <div class="sub" id="unm" hidden style="margin-top:4px">Faint dotted gray lines: roads added after this game, so not measured that day.</div>
       <div class="evl" id="evl"></div>
     </div>
     <div class="card">
@@ -152,6 +157,9 @@ tr.ex td{color:var(--muted)}
 <div class="tip" id="tip"></div>
 
 <script data-goatcounter="https://bluefinch.goatcounter.com/count" async src="gc-count.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="map_key.js"></script>
 <script src="geo.js"></script>
 <script>
 const CLASSES=[[1,'--c0','Under 1 min'],[5,'--c1','1 to 5 min'],[15,'--c2','5 to 15 min'],[25,'--c3','15 to 25 min'],[1e9,'--c4','25 min or more']];
@@ -202,62 +210,66 @@ async function load(){
   return null;
 }
 
-function drawMap(d){
-  const G=window.GEO, svg=document.getElementById('map'), byId={};
-  (d?.roads||[]).forEach(r=>byId[r.id]=r);
-  svg.setAttribute('viewBox',`0 0 ${G.w} ${G.h}`);
-  let o=`<rect width="${G.w}" height="${G.h}" fill="${css('--bg')}" rx="10"/>`;
-  (G.bg||[]).forEach(([c,p])=>{o+=`<polyline points="${p.map(q=>q.join(',')).join(' ')}" fill="none" stroke="${css('--line')}" stroke-width="${c===1?7:3.5}" stroke-linecap="round" stroke-linejoin="round"/>`;});
-  const order=Object.keys(G.segs).sort((a,b)=>((byId[a]?.extra_min)||0)-((byId[b]?.extra_min)||0));
-  for(const id of order){
-    const r=byId[id], pts=G.segs[id].map(p=>p.join(',')).join(' ');
-    if(d&&d.roads&&d.roads.length&&!r){   // road not measured that day (older games used fewer roads)
-      o+=`<polyline points="${pts}" fill="none" stroke="${css('--off')}" stroke-opacity=".35" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 7"/>`;
+// Street map (TomTom base map, gray) with our measured roads on top. Live traffic on every street only while a game is live.
+let LMAP=null, LROADS=null, LSTAD=null, LTRAFFIC=null, LYR={}, FITTED=false, SECS=null;
+function trafficUrl(){return `https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${encodeURIComponent(window.TT_MAP_KEY)}&tileSize=256&t=${Math.floor(Date.now()/300000)}`;}
+async function initMap(){
+  if(LMAP) return true;
+  if(!window.L) return false;
+  try{const r=await fetch('roads.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return false; const g=await r.json(); LROADS=g.roads; LSTAD=g.stadium;}catch(e){return false;}
+  LMAP=L.map('map',{scrollWheelZoom:false,attributionControl:true});
+  if(window.TT_MAP_KEY) L.tileLayer(`https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=${encodeURIComponent(window.TT_MAP_KEY)}&tileSize=256`,{maxZoom:19,className:'base',attribution:'Map &copy; TomTom'}).addTo(LMAP);
+  else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'base',attribution:'&copy; OpenStreetMap contributors'}).addTo(LMAP);
+  if(window.TT_MAP_KEY){ LTRAFFIC=L.tileLayer(trafficUrl(),{maxZoom:19,opacity:.6,attribution:'Traffic &copy; TomTom'});
+    setInterval(()=>{if(!document.hidden&&LMAP.hasLayer(LTRAFFIC)) LTRAFFIC.setUrl(trafficUrl());},300000); }
+  LYR.roads=L.layerGroup().addTo(LMAP); LYR.secs=L.layerGroup().addTo(LMAP); LYR.ev=L.layerGroup().addTo(LMAP);
+  L.circleMarker(LSTAD,{radius:8,color:'#fff',weight:3,fillColor:css('--garnet'),fillOpacity:1}).addTo(LMAP).bindTooltip('Williams-Brice');
+  const all=L.latLngBounds(LROADS.flatMap(r=>r.pts)).pad(0.08);
+  LMAP.setMaxBounds(all); LMAP.options.maxBoundsViscosity=1.0;
+  LMAP.fitBounds(L.latLngBounds(LROADS.filter(r=>!/^S(0[789]|1[0-3]|19|20|21)$/.test(r.id)).flatMap(r=>r.pts)).pad(0.03));
+  LMAP.setMinZoom(LMAP.getBoundsZoom(all,false)); LMAP.setMaxZoom(18);
+  return true;
+}
+async function loadSections(d){
+  if(CURRENT!=='live'||!d||d.source!=='TomTom') return null;
+  try{const r=await fetch('data/sections.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return null; const s=await r.json(); return s.updated===d.updated?s.sections:null;}catch(e){return null;}
+}
+async function drawMap(d){
+  if(!await initMap()) return;
+  const byId={}; (d?.roads||[]).forEach(r=>byId[r.id]=r);
+  const measuredAny=!!(d&&d.roads&&d.roads.length);
+  LYR.roads.clearLayers(); LYR.secs.clearLayers(); LYR.ev.clearLayers();
+  const live=CURRENT==='live'&&d&&d.status==='live';
+  if(LTRAFFIC){ if(live&&!LMAP.hasLayer(LTRAFFIC)) LTRAFFIC.addTo(LMAP); if(!live&&LMAP.hasLayer(LTRAFFIC)) LMAP.removeLayer(LTRAFFIC); }
+  const order=LROADS.slice().sort((a,b)=>((byId[a.id]?.extra_min)||0)-((byId[b.id]?.extra_min)||0));
+  for(const rd of order){
+    const r=byId[rd.id];
+    if(measuredAny&&!r){   // road not measured that day (older games used fewer roads)
+      L.polyline(rd.pts,{color:css('--off'),weight:3,opacity:.45,dashArray:'2 7'}).addTo(LYR.roads).bindTooltip(`${esc(rd.name)}<br>Not measured that day`,{sticky:true});
       continue;
     }
-    const m=r?(r.excluded?null:r.extra_min):null;
-    const w=m==null?6:m<5?8:m<15?11:14;
-    o+=`<polyline points="${pts}" fill="none" stroke="${css('--card')}" stroke-width="${w+6}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    o+=`<polyline class="seg" data-id="${id}" points="${pts}" fill="none" stroke="${colorFor(m)}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${r&&r.excluded?'stroke-dasharray="10 8"':''}/>`;
+    const m=r?(r.excluded?null:r.extra_min):null, w=m==null?5:m<5?6:m<15?8:10;
+    L.polyline(rd.pts,{color:'#fff',weight:w+4,opacity:.9}).addTo(LYR.roads);
+    const body=!r?'No data yet':r.excluded?'Eastbound closed on game days, left out of totals':
+      `${r.now_min} min to drive now, normally ${r.normal_min}<br><b>${r.extra_min<0.5?'No delay':'+'+r.extra_min+' min'}</b>`+(r.peak_extra_min>=0.5?`<br>Worst: +${r.peak_extra_min} min at ${fmt(r.peak_at)}`:'');
+    L.polyline(rd.pts,{color:colorFor(m),weight:w,opacity:.95,dashArray:r&&r.excluded?'8 8':null}).addTo(LYR.roads).bindTooltip(`<b>${esc(rd.name)}</b><br>${body}`,{sticky:true});
   }
-  // Street labels placed along the measured roads
-  const LABELS=[['S03','Shop Rd',.62,-14],['S01','Bluff Rd',.78,34],['S21','Bluff Rd',.55,-14],['S04','Assembly St',.45,-14],['S05','Rosewood Dr',.62,-14],['S23','Olympia Ave',.75,34],
-    ['S15','Blossom St',.5,-14],['S22','Gervais St',.45,-14],['S17','Garners Ferry Rd',.2,36],['S18','Atlas Rd',.4,34],['S06','Huger St',.52,-14],['S38','Devine St',.5,-14],['S42','Beltline Blvd',.5,-14],['S41','Fort Jackson Blvd',.5,-14],['S48','Gervais St',.6,-14]];
-  const SHIELDS=[['S07','I-77',.35],['S11','I-26',.45],['S12','I-126',.5],['S20','I-20',.5],['S19','I-26',.5]];
-  const at=(pts,f)=>{let L=0;const d=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);d.push(l);L+=l;}
-    let t=L*f;for(let i=0;i<d.length;i++){if(t<=d[i]){const a=pts[i],b=pts[i+1],r=d[i]?t/d[i]:0;let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;return[a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r,ang];}t-=d[i];}
-    const z=pts[pts.length-1];return[z[0],z[1],0];};
-  const inside=(x,y)=>x>30&&x<G.w-30&&y>20&&y<G.h-20;
-  LABELS.forEach(([id,txt,f,dy])=>{const p=G.segs[id];if(!p)return;const[x,y,a]=at(p,f);const hw=txt.length*7.5;if(!inside(x-hw,y)||!inside(x+hw,y))return;
-    o+=`<text x="${x}" y="${y}" transform="rotate(${a.toFixed(1)} ${x} ${y})" dy="${dy}" text-anchor="middle" font-size="26" font-weight="700" fill="${css('--ink')}" stroke="${css('--bg')}" stroke-width="7" paint-order="stroke" stroke-linejoin="round">${txt}</text>`;});
-  SHIELDS.forEach(([id,txt,f])=>{const p=G.segs[id];if(!p)return;const[x,y]=at(p,f);if(!inside(x,y))return;const w=txt.length*15+18;
-    o+=`<g><rect x="${x-w/2}" y="${y-17}" width="${w}" height="34" rx="8" fill="#1f4e9c" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y+8}" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">${txt}</text></g>`;});
-  const [sx,sy]=G.stadium;
-  o+=`<circle cx="${sx}" cy="${sy}" r="11" fill="${css('--garnet')}" stroke="${css('--card')}" stroke-width="4"/>`;
-  o+=`<text x="${sx-16}" y="${sy+30}" font-size="24" font-weight="700" fill="${css('--ink')}" text-anchor="end">Williams-Brice</text>`;
-  const tip=document.getElementById('tip');
+  const secs=await loadSections(d); let nSec=0;
+  for(const [id,list] of Object.entries(secs||{})) for(const sec of list||[]){
+    if(!sec.pts||sec.pts.length<2) continue; nSec++;
+    const rd=LROADS.find(x=>x.id===id);
+    L.polyline(sec.pts,{color:'#111',weight:4,dashArray:'6 5',opacity:.95}).addTo(LYR.secs)
+      .bindTooltip(`<b>Slow stretch</b><br>${esc(rd?rd.name:id)}${sec.mph!=null?'<br>'+sec.mph+' mph':''}${sec.delay_sec?` · +${Math.round(sec.delay_sec/6)/10} min here`:''}`,{sticky:true});
+  }
   const EV=recentEvents(d);
-  EV.forEach((e,i)=>{ const x=G.proj[0]*e.lon+G.proj[1], y=G.proj[2]*e.lat+G.proj[3];
-    const k=e.kind.toLowerCase(), col=k.includes('crash')?'#d9202f':k.includes('closed')?'#1f1d1b':'#ef7b22';
-    const shape=k.includes('closed')?`<rect x="${x-13}" y="${y-13}" width="26" height="26" rx="4" fill="${col}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y+7}" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">✕</text>`
-      : k.includes('crash')?`<circle cx="${x}" cy="${y}" r="14" fill="${col}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y+7}" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">!</text>`
-      : `<path d="M${x} ${y-16} L${x+15} ${y+12} L${x-15} ${y+12} Z" fill="${col}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><text x="${x}" y="${y+9}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">!</text>`;
-    o+=`<g class="ev" data-i="${i}" style="cursor:pointer">${shape}</g>`; });
-  svg.innerHTML=o;
-  svg.querySelectorAll('.ev').forEach(el=>{ const e=EV[+el.dataset.i];
-    const sh=ev=>{ tip.innerHTML=`<b>${esc(e.kind)}</b> · ${esc(e.road)}<br>${esc(e.where||'')}${e.where?'<br>':''}Reported ${fmt(e.t)} (${e.src})`; const t=ev.touches?ev.touches[0]:ev; tip.style.display='block'; tip.style.left=Math.min(t.clientX+12,innerWidth-250)+'px'; tip.style.top=(t.clientY+12)+'px'; };
-    el.addEventListener('mousemove',sh); el.addEventListener('touchstart',sh,{passive:true}); el.addEventListener('mouseleave',()=>tip.style.display='none'); });
+  EV.forEach(e=>{ const k=e.kind.toLowerCase(), col=k.includes('crash')?'#d9202f':k.includes('closed')?'#1f1d1b':'#ef7b22', sym=k.includes('closed')?'✕':'!';
+    const icon=L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],html:`<div style="width:26px;height:26px;border-radius:${k.includes('crash')?'50%':'5px'};background:${col};border:3px solid #fff;color:#fff;font:800 15px/20px system-ui;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4)">${sym}</div>`});
+    L.marker([e.lat,e.lon],{icon}).addTo(LYR.ev).bindTooltip(`<b>${esc(e.kind)}</b> · ${esc(e.road)}<br>${esc(e.where||'')}${e.where?'<br>':''}Reported ${fmt(e.t)} (${e.src})`); });
   const evl=document.getElementById('evl');
   if(!d||!d.series||!d.series.length){evl.innerHTML='';}
   else evl.innerHTML=`<b>Crashes and hazards on this map in the last hour</b> (SC 511 and Waze reports)`+(EV.length?EV.slice().reverse().slice(0,8).map(e=>`<div>${fmt(e.t)} · <b>${esc(e.kind)}</b> · ${esc(e.road)} <span class="sub">(${e.src})</span></div>`).join(''):'<div class="sub">None reported.</div>');
-  svg.querySelectorAll('.seg').forEach(el=>{
-    const show=e=>{const r=byId[el.dataset.id];const nm=G.names[el.dataset.id]||el.dataset.id;
-      tip.innerHTML=`<b>${esc(nm)}</b><br>`+(r?(r.excluded?'Eastbound closed on game days':`${r.now_min} min now, normally ${r.normal_min}<br>${r.extra_min} min extra`):'No data yet');
-      const t=e.touches?e.touches[0]:e; tip.style.display='block'; tip.style.left=Math.min(t.clientX+12,innerWidth-250)+'px'; tip.style.top=(t.clientY+12)+'px';};
-    el.addEventListener('mousemove',show); el.addEventListener('touchstart',show,{passive:true});
-    el.addEventListener('mouseleave',()=>tip.style.display='none');
-  });
-  document.getElementById('key').innerHTML=CLASSES.map(c=>`<span><i style="background:${css(c[1])}"></i>${c[2]}</span>`).join('')+`<span><i style="background:${css('--off')}"></i>no data / closed</span>`;
+  document.getElementById('key').innerHTML=CLASSES.map(c=>`<span><i style="background:${css(c[1])}"></i>${c[2]}</span>`).join('')+`<span><i style="background:${css('--off')}"></i>no data / closed</span>`+
+    (nSec?`<span><i style="background:repeating-linear-gradient(90deg,#111 0 5px,transparent 5px 8px)"></i>exact slow stretch</span>`:'')+(live&&LTRAFFIC?`<span>thin colors under the roads: TomTom live traffic on every street</span>`:'');
 }
 
 function drawLine(id, series, key, maxV, h, label, isPct){
