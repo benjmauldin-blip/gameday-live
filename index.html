@@ -115,6 +115,7 @@ tr.ex td{color:var(--muted)}
       <h2>Roads right now</h2>
       <svg id="map" role="img" aria-label="Map of measured roads colored by extra drive time"></svg>
       <div class="key" id="key"></div>
+      <div class="sub" id="unm" hidden style="margin-top:4px">Faint dotted lines: roads added after this game, so not measured that day.</div>
       <div class="evl" id="evl"></div>
     </div>
     <div class="card">
@@ -146,7 +147,7 @@ tr.ex td{color:var(--muted)}
     <div id="replist" style="display:flex;flex-direction:column;gap:6px"></div>
   </div>
 
-  <p class="note" id="foot">Drive times from Google Maps (traffic-aware), checked every 5 minutes from halftime until about 5 hours after the game, compared with a normal Saturday at the same clock time. "Congested" means at least 1.5 times normal and 2 or more minutes slow. Prepared by Blue Finch.<br><b>Unofficial, volunteer-run tool.</b> Not an official product of SCHP, SCDOT, the City of Columbia or USC. Numbers can run several minutes behind what is happening on the road, and crash and hazard markers come from SC 511 and Waze user reports. Always go by what is seen on the ground.</p>
+  <p class="note" id="foot">Drive times from <span id="src">Google Maps</span> (traffic-aware), checked every 5 to 10 minutes on game day until about 5 hours after the game, compared with a normal Saturday at the same clock time. "Congested" means at least 1.5 times normal and 2 or more minutes slow. Prepared by Blue Finch.<br><b>Unofficial, volunteer-run tool.</b> Not an official product of SCHP, SCDOT, the City of Columbia or USC. Numbers can run several minutes behind what is happening on the road, and crash and hazard markers come from SC 511 and Waze user reports. Always go by what is seen on the ground.</p>
 </div>
 <div class="tip" id="tip"></div>
 
@@ -210,6 +211,10 @@ function drawMap(d){
   const order=Object.keys(G.segs).sort((a,b)=>((byId[a]?.extra_min)||0)-((byId[b]?.extra_min)||0));
   for(const id of order){
     const r=byId[id], pts=G.segs[id].map(p=>p.join(',')).join(' ');
+    if(d&&d.roads&&d.roads.length&&!r){   // road not measured that day (older games used fewer roads)
+      o+=`<polyline points="${pts}" fill="none" stroke="${css('--off')}" stroke-opacity=".35" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 7"/>`;
+      continue;
+    }
     const m=r?(r.excluded?null:r.extra_min):null;
     const w=m==null?6:m<5?8:m<15?11:14;
     o+=`<polyline points="${pts}" fill="none" stroke="${css('--card')}" stroke-width="${w+6}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -217,7 +222,7 @@ function drawMap(d){
   }
   // Street labels placed along the measured roads
   const LABELS=[['S03','Shop Rd',.62,-14],['S01','Bluff Rd',.78,34],['S21','Bluff Rd',.55,-14],['S04','Assembly St',.45,-14],['S05','Rosewood Dr',.62,-14],['S23','Olympia Ave',.75,34],
-    ['S15','Blossom St',.5,-14],['S22','Gervais St',.45,-14],['S17','Garners Ferry Rd',.2,36],['S18','Atlas Rd',.4,34],['S06','Huger St',.52,-14]];
+    ['S15','Blossom St',.5,-14],['S22','Gervais St',.45,-14],['S17','Garners Ferry Rd',.2,36],['S18','Atlas Rd',.4,34],['S06','Huger St',.52,-14],['S38','Devine St',.5,-14],['S42','Beltline Blvd',.5,-14],['S41','Fort Jackson Blvd',.5,-14],['S48','Gervais St',.6,-14]];
   const SHIELDS=[['S07','I-77',.35],['S11','I-26',.45],['S12','I-126',.5],['S20','I-20',.5],['S19','I-26',.5]];
   const at=(pts,f)=>{let L=0;const d=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);d.push(l);L+=l;}
     let t=L*f;for(let i=0;i<d.length;i++){if(t<=d[i]){const a=pts[i],b=pts[i+1],r=d[i]?t/d[i]:0;let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;return[a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r,ang];}t-=d[i];}
@@ -353,6 +358,9 @@ function render(d){
   document.getElementById('t4').textContent=d.peak?Math.round(d.peak.extra_min):'–';
   document.getElementById('t4s').textContent=d.peak?`peak so far, combined extra minutes at ${fmt(d.peak.t)}`:'peak so far';
   drawMap(d);
+  { const src=document.getElementById('src'); if(src) src.textContent=d.source==='TomTom'?'TomTom':'Google Maps';
+    const k=document.getElementById('unm'); const miss=(d.roads||[]).length&&Object.keys(window.GEO.segs).some(id=>!(d.roads||[]).some(r=>r.id===id));
+    if(k) k.hidden=!miss; }
   setClear(d, REC);
   const WF=worseFast(d), hot=document.getElementById('hot'), ids=Object.keys(WF).sort((a,b)=>WF[b]-WF[a]);
   if(ids.length){ hot.hidden=false; document.getElementById('hottext').innerHTML=`<b>⚠ Getting worse fast:</b> `+ids.map(id=>{const r=d.roads.find(x=>x.id===id); return `${esc(r.name.split(':')[0])} (+${Math.round(WF[id])} min in the last 10 min)`;}).join(', '); }
