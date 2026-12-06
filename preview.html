@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>After the Whistle Live</title>
+<style>
+:root{
+  --bg:#f7f5f1; --card:#ffffff; --ink:#1f1d1b; --muted:#6f6960; --line:#e3ded6; --garnet:#73000a;
+  --c0:#3fae5a; --c1:#e2b21f; --c2:#ef7b22; --c3:#d9202f; --c4:#7d0a24; --off:#9a948c;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141312; --card:#1e1c1a; --ink:#f1ede7; --muted:#a8a199; --line:#34302c; --garnet:#e0646e;
+    --c0:#4cc46a; --c1:#f0c53a; --c2:#ff8f3a; --c3:#ff4d5a; --c4:#d23a5c; --off:#6f6a63;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141312; --card:#1e1c1a; --ink:#f1ede7; --muted:#a8a199; --line:#34302c; --garnet:#e0646e;
+  --c0:#4cc46a; --c1:#f0c53a; --c2:#ff8f3a; --c3:#ff4d5a; --c4:#d23a5c; --off:#6f6a63;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:14px 16px 40px}
+header{display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--garnet);padding-bottom:10px}
+header img{width:54px;height:auto}
+h1{font-size:21px;margin:0;color:var(--garnet);line-height:1.15}
+.sub{color:var(--muted);font-size:13px}
+.status{margin:10px 0 12px;font-size:13.5px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-weight:700;font-size:12.5px;background:var(--card);border:1px solid var(--line)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c0)}
+.pill.live .dot{animation:pulse 1.6s infinite}
+.pill.stale .dot{background:var(--c2)} .pill.wait .dot{background:var(--off)}
+@keyframes pulse{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}
+select,.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px}
+.btn{text-decoration:none;font-weight:600;color:var(--garnet)}
+button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tile b{display:block;font-size:26px;line-height:1.1;color:var(--garnet)}
+.tile span{font-size:12.5px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.card h2{font-size:14.5px;margin:0 0 6px}
+svg{display:block;width:100%;height:auto}
+#map{height:460px;border-radius:10px;overflow:hidden;z-index:0}
+.base{filter:grayscale(1) brightness(1.04) contrast(.9)}
+@media (prefers-color-scheme:dark){.base{filter:grayscale(1) invert(.9) brightness(.9)}}
+.leaflet-tooltip{font-size:13px;line-height:1.4}
+.key{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:6px}
+.key i{display:inline-block;width:18px;height:6px;border-radius:3px;margin-right:5px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th.n{text-align:right}
+th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.up{color:var(--c3)} .down{color:var(--c0)} .flat{color:var(--muted)}
+tr.ex td{color:var(--muted)}
+.hot{border-left:5px solid var(--c3);font-size:15px}
+.hot b{color:var(--c3)}
+.warn{color:var(--c3);font-weight:700}
+.evl{font-size:12.5px;margin-top:8px}
+.evl div{padding:2px 0;border-bottom:1px solid var(--line)}
+.vs{border-left:5px solid var(--garnet);font-size:15px}
+.vs b{color:var(--garnet)}
+.ok{color:var(--c0);font-weight:600}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
+.tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none;max-width:240px;z-index:5}
+#cards{display:none}
+.rc{padding:8px 0;border-bottom:1px solid var(--line)}
+.rc .top{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.rc .top b{white-space:nowrap;font-size:16px}
+.rc .det{font-size:13px;color:var(--muted);margin-top:2px;padding-left:16px}
+@media (max-width:760px){table{display:none}#cards{display:block}th.nm,td.nm{display:none}td,th{padding:5px 4px}.tiles{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.tile b{font-size:22px}h1{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="bird.svg" alt="">
+    <div>
+      <h1 id="title">After the Whistle Live</h1>
+      <div class="sub" id="subtitle">Postgame drive times leaving Williams-Brice (outbound only), compared with a normal Saturday</div>
+    </div>
+  </header>
+
+  <div class="status">
+    <span class="pill wait" id="pill"><span class="dot"></span><span id="pilltext">Waiting for first check</span></span>
+    <span id="updated" class="sub"></span>
+    <button id="refresh" type="button">Refresh</button>
+  </div>
+  <div class="status">
+    <label for="game" class="sub">Game:</label>
+    <select id="game"><option value="live">Live</option></select>
+    <a id="report" class="btn" href="#" download hidden>Download After the Whistle report (PDF)</a>
+  </div>
+
+  <div class="sub" id="gameinfo" hidden style="margin:-4px 0 10px;font-size:13.5px"></div>
+
+  <div class="tiles">
+    <div class="tile"><b id="t1">–</b><span>extra minutes now, all roads combined</span></div>
+    <div class="tile"><b id="t2">–</b><span id="t2s">roads at normal now</span></div>
+    <div class="tile"><b id="t3">–</b><span id="t3s">longest delay now</span></div>
+    <div class="tile"><b id="t4">–</b><span id="t4s">peak so far</span></div>
+  </div>
+
+  <div class="card hot" id="hot" hidden style="margin-top:12px"><span id="hottext"></span></div>
+
+  <div class="card vs" id="vs" hidden style="margin-top:12px"><span id="vstext"></span></div>
+
+  <div class="card" id="clr" hidden style="margin-top:12px"><h2 style="margin-bottom:4px">How long it took to clear</h2><div id="clrtext" style="font-size:14.5px"></div></div>
+
+
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Roads right now</h2>
+      <div id="map" role="img" aria-label="Map of measured roads colored by extra drive time"></div>
+      <div class="key" id="key"></div>
+      <div class="sub" id="unm" hidden style="margin-top:4px">Faint dotted gray lines: roads added after this game, so not measured that day.</div>
+      <div class="evl" id="evl"></div>
+    </div>
+    <div class="card">
+      <h2>Combined extra drive time</h2>
+      <div class="sub" id="cmpkey" hidden></div>
+      <svg id="chart" viewBox="0 0 520 260" role="img" aria-label="Combined extra minutes over time"></svg>
+      <h2 style="margin-top:10px">Share of roads congested</h2>
+      <svg id="share" viewBox="0 0 520 120" role="img" aria-label="Share of roads congested over time"></svg>
+    </div>
+  </div>
+
+  <div class="card" id="replay" hidden style="margin-top:12px">
+    <h2>Replay the night: <span id="slidert"></span></h2>
+    <input id="slider" type="range" min="0" max="0" value="0" style="width:100%">
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h2>Each road</h2>
+    <p class="sub" style="margin:0 0 8px">All numbers are <b>minutes to drive</b> that stretch of road <b>in the direction leaving the stadium</b>, not speeds. "Normal" is the same road at the same time on a Saturday with no game. Worst roads are at the top.</p>
+    <table>
+      <thead><tr><th>Road</th><th class="n">Drive time now</th><th class="n nm">Normal drive time</th><th class="n">Delay</th><th class="n">Last 5 min</th><th class="n">Worst delay so far / back to normal</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="cards"></div>
+  </div>
+
+  <div class="card" id="reports" hidden style="margin-top:12px">
+    <h2>After the Whistle reports</h2>
+    <div id="replist" style="display:flex;flex-direction:column;gap:6px"></div>
+  </div>
+
+  <p class="note" id="foot">Drive times from <span id="src">Google Maps</span> (traffic-aware), checked every 5 to 10 minutes on game day until about 5 hours after the game, compared with a normal Saturday at the same clock time. "Congested" means at least 1.5 times normal and 2 or more minutes slow. Prepared by Blue Finch.<br><b>Unofficial, volunteer-run tool.</b> Not an official product of SCHP, SCDOT, the City of Columbia or USC. Numbers can run several minutes behind what is happening on the road, and crash and hazard markers come from SC 511 and Waze user reports. Always go by what is seen on the ground.</p>
+</div>
+<div class="tip" id="tip"></div>
+
+<script data-goatcounter="https://bluefinch.goatcounter.com/count" async src="gc-count.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="map_key.js"></script>
+<script src="geo.js"></script>
+<script>
+const CLASSES=[[1,'--c0','Under 1 min'],[5,'--c1','1 to 5 min'],[15,'--c2','5 to 15 min'],[25,'--c3','15 to 25 min'],[1e9,'--c4','25 min or more']];
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const colorFor=m=>m==null?css('--off'):css(CLASSES.find(c=>m<c[0])[1]);
+const fmt=hm=>{if(!hm)return'';let[h,m]=hm.split(':').map(Number);const ap=h>=12&&h<24?'PM':'AM';h=h%12||12;return `${h}:${String(m).padStart(2,'0')} ${ap}`};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// Data source: GitHub API for this repo (no CDN delay), falling back to the copy next to the page.
+function sources(){
+  const q=new URLSearchParams(location.search);
+  if(q.get('src')) return [q.get('src')];
+  const host=location.hostname, parts=location.pathname.split('/').filter(Boolean);
+  const out=[];
+  if(host.endsWith('github.io')){
+    const owner=host.split('.')[0], repo=parts[0]||`${owner}.github.io`;
+    out.push(`https://api.github.com/repos/${owner}/${repo}/contents/data/live.json`);
+  }
+  out.push('data/live.json');
+  return out;
+}
+let GAMES=[], CURRENT='live', LIVE_TITLE='Tonight';
+async function loadGames(){
+  try{const r=await fetch('data/games.json?t='+Date.now(),{cache:'no-store'}); if(r.ok) GAMES=await r.json();}catch(e){}
+  const sel=document.getElementById('game');
+  sel.innerHTML=`<option value="live">${esc(LIVE_TITLE)} (live)</option>`+GAMES.map(g=>{
+    const d=new Date(g.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    return `<option value="${esc(g.id)}">${esc(g.title)}, ${d}</option>`;}).join('');
+  sel.value=CURRENT;
+  const reps=GAMES.filter(g=>g.report), box=document.getElementById('reports');
+  box.hidden=!reps.length;
+  document.getElementById('replist').innerHTML=reps.map(g=>{
+    const d=new Date(g.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    return `<a class="btn" href="${esc(g.report)}" download="${esc(g.report_name||'')}">${esc(g.title)}, ${d} (PDF)</a>`;}).join('');
+}
+async function load(){
+  if(CURRENT!=='live'){
+    try{const r=await fetch(`data/games/${encodeURIComponent(CURRENT)}.json`,{cache:'no-store'}); if(r.ok) return await r.json();}catch(e){}
+    return null;
+  }
+  for(const url of sources()){
+    try{
+      const api=url.includes('api.github.com');
+      const r=await fetch(url+(api?'':'?t='+Date.now()),{cache:'no-store',headers:api?{'Accept':'application/vnd.github.raw+json'}:{}});
+      if(r.ok) return await r.json();
+    }catch(e){}
+  }
+  return null;
+}
+
+// Street map (TomTom base map, gray) with our measured roads on top. Live traffic on every street only while a game is live.
+let LMAP=null, LROADS=null, LSTAD=null, LTRAFFIC=null, LYR={}, FITTED=false, SECS=null;
+function trafficUrl(){return `https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${encodeURIComponent(window.TT_MAP_KEY)}&tileSize=256&t=${Math.floor(Date.now()/300000)}`;}
+async function initMap(){
+  if(LMAP) return true;
+  if(!window.L) return false;
+  try{const r=await fetch('roads.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return false; const g=await r.json(); LROADS=g.roads; LSTAD=g.stadium;}catch(e){return false;}
+  LMAP=L.map('map',{scrollWheelZoom:false,attributionControl:true});
+  if(window.TT_MAP_KEY) L.tileLayer(`https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=${encodeURIComponent(window.TT_MAP_KEY)}&tileSize=256`,{maxZoom:19,className:'base',attribution:'Map &copy; TomTom'}).addTo(LMAP);
+  else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'base',attribution:'&copy; OpenStreetMap contributors'}).addTo(LMAP);
+  if(window.TT_MAP_KEY){ LTRAFFIC=L.tileLayer(trafficUrl(),{maxZoom:19,opacity:.6,attribution:'Traffic &copy; TomTom'});
+    setInterval(()=>{if(!document.hidden&&LMAP.hasLayer(LTRAFFIC)) LTRAFFIC.setUrl(trafficUrl());},300000); }
+  LYR.roads=L.layerGroup().addTo(LMAP); LYR.secs=L.layerGroup().addTo(LMAP); LYR.ev=L.layerGroup().addTo(LMAP);
+  L.circleMarker(LSTAD,{radius:8,color:'#fff',weight:3,fillColor:css('--garnet'),fillOpacity:1}).addTo(LMAP).bindTooltip('Williams-Brice');
+  const all=L.latLngBounds(LROADS.flatMap(r=>r.pts)).pad(0.08);
+  LMAP.setMaxBounds(all); LMAP.options.maxBoundsViscosity=1.0;
+  LMAP.fitBounds(L.latLngBounds(LROADS.filter(r=>!/^S(0[789]|1[0-3]|19|20|21)$/.test(r.id)).flatMap(r=>r.pts)).pad(0.03));
+  LMAP.setMinZoom(LMAP.getBoundsZoom(all,false)); LMAP.setMaxZoom(18);
+  return true;
+}
+async function loadSections(d){
+  if(CURRENT!=='live'||!d||d.source!=='TomTom') return null;
+  try{const r=await fetch('data/sections.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return null; const s=await r.json(); return s.updated===d.updated?s.sections:null;}catch(e){return null;}
+}
+async function drawMap(d){
+  if(!await initMap()) return;
+  const byId={}; (d?.roads||[]).forEach(r=>byId[r.id]=r);
+  const measuredAny=!!(d&&d.roads&&d.roads.length);
+  LYR.roads.clearLayers(); LYR.secs.clearLayers(); LYR.ev.clearLayers();
+  const live=CURRENT==='live'&&d&&d.status==='live';
+  if(LTRAFFIC){ if(live&&!LMAP.hasLayer(LTRAFFIC)) LTRAFFIC.addTo(LMAP); if(!live&&LMAP.hasLayer(LTRAFFIC)) LMAP.removeLayer(LTRAFFIC); }
+  const order=LROADS.slice().sort((a,b)=>((byId[a.id]?.extra_min)||0)-((byId[b.id]?.extra_min)||0));
+  for(const rd of order){
+    const r=byId[rd.id];
+    if(measuredAny&&!r){   // road not measured that day (older games used fewer roads)
+      L.polyline(rd.pts,{color:css('--off'),weight:3,opacity:.45,dashArray:'2 7'}).addTo(LYR.roads).bindTooltip(`${esc(rd.name)}<br>Not measured that day`,{sticky:true});
+      continue;
+    }
+    const m=r?(r.excluded?null:r.extra_min):null, w=m==null?5:m<5?6:m<15?8:10;
+    L.polyline(rd.pts,{color:'#fff',weight:w+4,opacity:.9}).addTo(LYR.roads);
+    const body=!r?'No data yet':r.excluded?'Eastbound closed on game days, left out of totals':
+      `${r.now_min} min to drive now, normally ${r.normal_min}<br><b>${r.extra_min<0.5?'No delay':'+'+r.extra_min+' min'}</b>`+(r.peak_extra_min>=0.5?`<br>Worst: +${r.peak_extra_min} min at ${fmt(r.peak_at)}`:'');
+    L.polyline(rd.pts,{color:colorFor(m),weight:w,opacity:.95,dashArray:r&&r.excluded?'8 8':null}).addTo(LYR.roads).bindTooltip(`<b>${esc(rd.name)}</b><br>${body}`,{sticky:true});
+  }
+  const secs=await loadSections(d); let nSec=0;
+  for(const [id,list] of Object.entries(secs||{})) for(const sec of list||[]){
+    if(!sec.pts||sec.pts.length<2) continue; nSec++;
+    const rd=LROADS.find(x=>x.id===id);
+    L.polyline(sec.pts,{color:'#111',weight:4,dashArray:'6 5',opacity:.95}).addTo(LYR.secs)
+      .bindTooltip(`<b>Slow stretch</b><br>${esc(rd?rd.name:id)}${sec.mph!=null?'<br>'+sec.mph+' mph':''}${sec.delay_sec?` · +${Math.round(sec.delay_sec/6)/10} min here`:''}`,{sticky:true});
+  }
+  const EV=recentEvents(d);
+  EV.forEach(e=>{ const k=e.kind.toLowerCase(), col=k.includes('crash')?'#d9202f':k.includes('closed')?'#1f1d1b':'#ef7b22', sym=k.includes('closed')?'✕':'!';
+    const icon=L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],html:`<div style="width:26px;height:26px;border-radius:${k.includes('crash')?'50%':'5px'};background:${col};border:3px solid #fff;color:#fff;font:800 15px/20px system-ui;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4)">${sym}</div>`});
+    L.marker([e.lat,e.lon],{icon}).addTo(LYR.ev).bindTooltip(`<b>${esc(e.kind)}</b> · ${esc(e.road)}<br>${esc(e.where||'')}${e.where?'<br>':''}Reported ${fmt(e.t)} (${e.src})`); });
+  const evl=document.getElementById('evl');
+  if(!d||!d.series||!d.series.length){evl.innerHTML='';}
+  else evl.innerHTML=`<b>Crashes and hazards on this map in the last hour</b> (SC 511 and Waze reports)`+(EV.length?EV.slice().reverse().slice(0,8).map(e=>`<div>${fmt(e.t)} · <b>${esc(e.kind)}</b> · ${esc(e.road)} <span class="sub">(${e.src})</span></div>`).join(''):'<div class="sub">None reported.</div>');
+  document.getElementById('key').innerHTML=CLASSES.map(c=>`<span><i style="background:${css(c[1])}"></i>${c[2]}</span>`).join('')+`<span><i style="background:${css('--off')}"></i>no data / closed</span>`+
+    (nSec?`<span><i style="background:repeating-linear-gradient(90deg,#111 0 5px,transparent 5px 8px)"></i>exact slow stretch</span>`:'')+(live&&LTRAFFIC?`<span>thin colors under the roads: TomTom live traffic on every street</span>`:'');
+}
+
+function drawLine(id, series, key, maxV, h, label, isPct){
+  const svg=document.getElementById(id), W=520, L=40, R=10, T=12, B=24, H=h;
+  if(!series.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="${css('--muted')}" font-size="13">Waiting for the first check</text>`;return;}
+  const n=series.length, X=i=>L+(n<2?0:i/(n-1))*(W-L-R), Y=v=>T+(1-v/maxV)*(H-T-B);
+  let o='';
+  [0,maxV/2,maxV].forEach(v=>{o+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--line')}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="${css('--muted')}">${isPct?Math.round(v*100)+'%':Math.round(v)}</text>`;});
+  const step=Math.max(1,Math.ceil(n/6));
+  series.forEach((s,i)=>{if(i%step===0)o+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="${css('--muted')}">${fmt(s.t)}</text>`;});
+  if(isPct){
+    const bw=Math.max(2,(W-L-R)/n*.8);
+    series.forEach((s,i)=>{const v=s.roads?s.congested/s.roads:0;const c=s.congested>=6?'--c3':s.congested>=3?'--c2':s.congested>=1?'--c1':'--c0';
+      o+=`<rect x="${X(i)-bw/2}" y="${Y(v)}" width="${bw}" height="${Math.max(1,Y(0)-Y(v))}" fill="${css(c)}"/>`;});
+  }else{
+    const pts=series.map((s,i)=>`${X(i)},${Y(s[key])}`).join(' ');
+    o+=`<polyline points="${L},${Y(0)} ${pts} ${X(n-1)},${Y(0)}" fill="${css('--garnet')}" opacity=".12"/>`;
+    o+=`<polyline points="${pts}" fill="none" stroke="${css('--garnet')}" stroke-width="2.6" stroke-linejoin="round"/>`;
+    const last=series[n-1]; o+=`<circle cx="${X(n-1)}" cy="${Y(last[key])}" r="4.5" fill="${css('--garnet')}"/>`;
+    o+=`<text x="${L}" y="${T-2}" font-size="11" fill="${css('--muted')}">${label}</text>`;
+  }
+  svg.innerHTML=o;
+}
+
+function setInfo(d){
+  const g=(d&&d.game)||{}, el=document.getElementById('gameinfo'), parts=[];
+  if(g.kickoff_actual) parts.push(`Kickoff <b>${fmt(g.kickoff_actual)}</b>`); else if(d&&d.kickoff) parts.push(`Kickoff ${fmt(d.kickoff)} (scheduled)`);
+  if(g.q4) parts.push(`4th quarter <b>${fmt(g.q4)}</b>`);
+  if(g.whistle) parts.push(`Final whistle <b>${fmt(g.whistle)}</b>`);
+  if(g.score) parts.push(esc(g.score));
+  if(g.attendance) parts.push(`Attendance ${esc(g.attendance)}`);
+  if(g.weather) parts.push(`Weather: ${esc(g.weather)}`);
+  el.hidden=!parts.length; el.innerHTML=parts.join(' &nbsp;·&nbsp; ');
+}
+function recentEvents(d){
+  if(!d||!d.events||!d.updated||!window.GEO.proj) return [];
+  const now=new Date(d.updated.replace(' ','T')).getTime(), G=window.GEO;
+  return d.events.filter(e=>{ const t=new Date(`${e.d}T${e.t}`).getTime(); if(!(t<=now+60000&&t>now-60*60000)) return false;
+    const x=G.proj[0]*e.lon+G.proj[1], y=G.proj[2]*e.lat+G.proj[3]; return x>10&&x<G.w-10&&y>10&&y<G.h-10; });
+}
+// Roads whose delay grew 5+ minutes over the last two checks (about 10 minutes)
+function worseFast(d){
+  const out={}, i=d.series.length-1; if(!d.road_hist||i<2) return out;
+  for(const r of d.roads){ if(r.excluded) continue; const h=d.road_hist[r.id]; if(!h||!h[i]||!h[i-2]) continue;
+    const e=x=>Math.max(0,x[0]-x[1]), jump=e(h[i])-e(h[i-2]); if(jump>=5) out[r.id]=+jump.toFixed(1); }
+  return out;
+}
+function setClear(d, REC){
+  const box=document.getElementById('clr'), s=d.series; if(!s||s.length<2){box.hidden=true;return;}
+  let pk=0; s.forEach((x,i)=>{if(x.extra_min>s[pk].extra_min)pk=i;}); const P=s[pk].extra_min;
+  if(P<10){box.hidden=true;return;}
+  const g=d.game||{}, wh=g.whistle;
+  const after=t=>{ if(!wh) return ''; let m=toMin(t)-toMin(wh); if(m<-360)m+=1440; return m>=0?` (${m} min after the whistle)`:''; };
+  const when=f=>{ for(let i=pk;i<s.length;i++) if(s[i].extra_min<=P*(1-f)) return s[i].t; return null; };
+  const h=when(.5), n=when(.9);
+  const recs=Object.values(REC), still=recs.filter(x=>!x.normal).length;
+  let last=null; if(recs.length&&!still){ recs.forEach(x=>{ if(x.back&&(!last||toMin(x.back)+(toMin(x.back)<720?1440:0)>toMin(last)+(toMin(last)<720?1440:0))) last=x.back; }); }
+  const li=[];
+  li.push(`Peak: <b>${Math.round(P)}</b> extra minutes, all roads combined, at <b>${fmt(s[pk].t)}</b>${wh?` (final whistle ${fmt(wh)})`:''}`);
+  li.push(h?`Half of that cleared by <b>${fmt(h)}</b>${after(h)}`:`Half cleared: <b>not yet</b>`);
+  li.push(n?`90% cleared by <b>${fmt(n)}</b>${after(n)}`:`90% cleared: <b>not yet</b>`);
+  li.push(recs.length? (still?`<b>${still}</b> road${still>1?'s':''} still slower than normal`:`Every road back to normal${last?` by <b>${fmt(last)}</b>${after(last)}`:''}`) : '');
+  document.getElementById('clrtext').innerHTML=li.filter(Boolean).map(x=>`<div>${x}</div>`).join('');
+  box.hidden=false;
+}
+function setReport(){
+  const a=document.getElementById('report'), g=GAMES.find(x=>x.id===CURRENT);
+  if(g&&g.report){a.href=g.report; a.download=g.report_name||''; a.textContent=`Download After the Whistle: ${g.title} (PDF)`; a.hidden=false;} else a.hidden=true;
+}
+function render(d){
+  setReport(); setInfo(d);
+  const pill=document.getElementById('pill'), pt=document.getElementById('pilltext');
+  if(!d||!d.series||!d.series.length){
+    pill.className='pill wait'; pt.textContent='Waiting for first check';
+    document.getElementById('updated').textContent='Checks start about halftime and run every 5 minutes.';
+    drawMap(null); drawLine('chart',[], 'extra_min',10,260); document.getElementById('vs').hidden=true; document.getElementById('cmpkey').hidden=true; document.getElementById('clr').hidden=true; document.getElementById('hot').hidden=true;
+    document.getElementById('title').textContent='After the Whistle Live'+(d&&d.title?': '+d.title:'');
+    ['t1','t2','t3','t4'].forEach(id=>document.getElementById(id).textContent='–');
+    document.getElementById('t2s').textContent='roads at normal now'; document.getElementById('t3s').textContent='longest delay now'; document.getElementById('t4s').textContent='peak so far';
+    document.getElementById('rows').innerHTML=''; document.getElementById('cards').innerHTML='<p class="sub">Road details appear after the first check.</p>'; drawLine('share',[], '',1,120,'',true); return;
+  }
+  document.getElementById('title').textContent=`After the Whistle Live: ${d.title}`;
+  const last=d.series[d.series.length-1];
+  const upd=new Date(d.updated.replace(' ','T')); const age=(Date.now()-upd.getTime())/60000;
+  if(d.status==='final'){pill.className='pill'; pt.textContent='Final';}
+  else if(d.status==='test'){pill.className='pill wait'; pt.textContent='Test data (not tonight)';}
+  else if(age>15){pill.className='pill stale'; pt.textContent='No new data in '+Math.round(age)+' min';}
+  else {pill.className='pill live'; pt.textContent='Live';}
+  document.getElementById('updated').textContent=CURRENT==='live'?`Last check ${fmt(d.updated.slice(11,16))}. Page checks for updates every 90 seconds.`:`Final numbers. Last check ${fmt(d.updated.slice(11,16))}. Move the slider to replay the night.`;
+  const active=d.roads.filter(r=>!r.excluded&&r.extra_min!=null);
+  const worst=active.slice().sort((a,b)=>b.extra_min-a.extra_min)[0];
+  document.getElementById('t1').textContent=Math.round(last.extra_min);
+  const REC=recovery(d), recs=Object.values(REC), nNorm=recs.filter(x=>x.normal).length;
+  document.getElementById('t2').textContent=recs.length?`${nNorm} of ${recs.length}`:`${last.congested} of ${last.roads}`;
+  document.getElementById('t2s').textContent=recs.length?`roads at normal now · ${last.congested} congested`:'roads congested now';
+  document.getElementById('t3').textContent=worst&&worst.extra_min>=1?`+${Math.round(worst.extra_min)} min`:'None';
+  document.getElementById('t3s').textContent=worst&&worst.extra_min>=1?`longest delay now: ${worst.name.split(':')[0]}`:'no road more than a minute slow';
+  document.getElementById('t4').textContent=d.peak?Math.round(d.peak.extra_min):'–';
+  document.getElementById('t4s').textContent=d.peak?`peak so far, combined extra minutes at ${fmt(d.peak.t)}`:'peak so far';
+  drawMap(d);
+  { const src=document.getElementById('src'); if(src) src.textContent=d.source==='TomTom'?'TomTom':'Google Maps';
+    const k=document.getElementById('unm'); const miss=(d.roads||[]).length&&Object.keys(window.GEO.segs).some(id=>!(d.roads||[]).some(r=>r.id===id));
+    if(k) k.hidden=!miss; }
+  setClear(d, REC);
+  const WF=worseFast(d), hot=document.getElementById('hot'), ids=Object.keys(WF).sort((a,b)=>WF[b]-WF[a]);
+  if(ids.length){ hot.hidden=false; document.getElementById('hottext').innerHTML=`<b>⚠ Getting worse fast:</b> `+ids.map(id=>{const r=d.roads.find(x=>x.id===id); return `${esc(r.name.split(':')[0])} (+${Math.round(WF[id])} min in the last 10 min)`;}).join(', '); }
+  else hot.hidden=true;
+  drawMain(d);
+  drawLine('share',d.series,'',1,120,'',true);
+  const rows=d.roads.slice().sort((a,b)=>(b.excluded?-1:b.extra_min||0)-(a.excluded?-1:a.extra_min||0));
+  document.getElementById('rows').innerHTML=rows.map(r=>{
+    const m=r.excluded?null:r.extra_min, tr=r.trend||0;
+    const mm=v=>v==null?'':(v>=10?Math.round(v):(+v).toFixed(1))+' min';
+    const arrow=r.excluded?'':tr>0.4?`<span class="up">▲ worse by ${mm(tr)}</span>`:tr<-0.4?`<span class="down">▼ better by ${mm(Math.abs(tr))}</span>`:'<span class="flat">no change</span>';
+    const delay=(r.excluded||m==null?'':(m<0.5?'none':'+'+mm(m)))+(WF[r.id]?'<br><span class="warn">⚠ worse fast</span>':'');
+    const rc=REC[r.id]; const pk=r.excluded?'':(r.peak_extra_min>=0.5?`+${mm(r.peak_extra_min)} at ${fmt(r.peak_at)}`:'none')+(rc&&rc.back?`<br><span class="ok">✓ normal at ${fmt(rc.back)}</span>`:'');
+    return `<tr class="${r.excluded?'ex':''}"><td><span class="sw" style="background:${colorFor(m)}"></span>${esc(r.name)}${r.excluded?' (eastbound closed on game days)':''}</td>
+      <td class="n">${mm(r.now_min)}</td><td class="n nm">${mm(r.normal_min)}</td><td class="n"><b>${delay}</b></td><td class="n">${arrow}</td>
+      <td class="n">${pk}</td></tr>`;}).join('');
+  document.getElementById('cards').innerHTML=rows.map(r=>{
+    const m=r.excluded?null:r.extra_min, tr=r.trend||0;
+    const mm=v=>v==null?'':(v>=10?Math.round(v):(+v).toFixed(1))+' min';
+    if(r.excluded) return `<div class="rc"><div class="top"><span><span class="sw" style="background:${colorFor(null)}"></span>${esc(r.name)}</span></div><div class="det">Eastbound closed on game days, left out of totals</div></div>`;
+    const delay=(m==null?'':(m<0.5?'no delay':'+'+mm(m)))+(WF[r.id]?' <span class="warn">⚠</span>':'');
+    const arrow=tr>0.4?`<span class="up">▲ worse by ${mm(tr)} in last 5 min</span>`:tr<-0.4?`<span class="down">▼ better by ${mm(Math.abs(tr))} in last 5 min</span>`:'no change in last 5 min';
+    const rc=REC[r.id]; const pk=(WF[r.id]?`<br><span class="warn">⚠ Getting worse fast: +${Math.round(WF[r.id])} min in 10 min</span>`:'')+(r.peak_extra_min>=0.5?` · Worst: +${mm(r.peak_extra_min)} at ${fmt(r.peak_at)}`:'')+(rc&&rc.back?`<br><span class="ok">✓ Back to normal at ${fmt(rc.back)}</span>`:'');
+    return `<div class="rc"><div class="top"><span><span class="sw" style="background:${colorFor(m)}"></span>${esc(r.name)}</span><b>${delay}</b></div>
+      <div class="det">${mm(r.now_min)} to drive now (normally ${mm(r.normal_min)})<br>${arrow}${pk}</div></div>`;}).join('');
+}
+
+let DATA=null, AT=null, CMP=null, CMPID=null;
+const toMin=hm=>{const[h,m]=(hm||'0:0').split(':').map(Number);return h*60+m;};
+const afterKick=(d,t)=>{let m=toMin(t)-toMin(d.kickoff||'00:00'); if(m<-360)m+=1440; return m;};
+const hmm=m=>`${Math.floor(m/60)}:${String(Math.round(m%60)).padStart(2,'0')}`;
+async function loadCmp(){
+  const runId=DATA&&DATA.run?DATA.run.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):'';
+  const g=GAMES.find(x=>x.id!==CURRENT&&x.id!==runId);
+  if(!g){CMP=null;CMPID=null;return;}
+  if(CMPID===g.id&&CMP) return;
+  try{const r=await fetch(`data/games/${encodeURIComponent(g.id)}.json`,{cache:'no-store'}); if(r.ok){CMP=await r.json(); CMP._title=g.title; CMPID=g.id;}}catch(e){CMP=null;}
+}
+// Roads back to normal: under 1 extra minute now; "back at" = when a road that had 3+ min delay dropped under 1 and stayed there.
+function recovery(d){
+  const out={}, i=d.series.length-1; if(!d.road_hist) return out;
+  for(const r of d.roads){ if(r.excluded) continue; const h=d.road_hist[r.id]; if(!h) continue;
+    const e=h.slice(0,i+1).map(x=>x?Math.max(0,x[0]-x[1]):null);
+    let pk=0,pi=-1; e.forEach((v,k)=>{if(v!=null&&v>pk){pk=v;pi=k;}});
+    const now=e[i]; let back=null;
+    if(pk>=3&&now!=null&&now<1){let k=i; while(k>pi&&(e[k]==null||e[k]<1))k--; if(k>=pi&&k<i) back=d.series[k+1].t;}
+    out[r.id]={normal:now!=null&&now<1, back, slowed:pk>=3};
+  }
+  return out;
+}
+function drawMain(d){
+  const svg=document.getElementById('chart'), W=520,H=260,L=40,R=10,T=14,B=24;
+  const cur=d.series.map(s=>[afterKick(d,s.t),s.extra_min]);
+  const cmp=CMP&&CMP.series&&d.kickoff?CMP.series.map(s=>[afterKick(CMP,s.t),s.extra_min]):[];
+  const all=cur.concat(cmp); const x0=Math.min(...all.map(p=>p[0])), x1=Math.max(...all.map(p=>p[0]));
+  const maxV=Math.max(10,Math.ceil(Math.max(...all.map(p=>p[1]))/25)*25);
+  const X=m=>L+(x1>x0?(m-x0)/(x1-x0):0)*(W-L-R), Y=v=>T+(1-v/maxV)*(H-T-B);
+  let o='';
+  [0,maxV/2,maxV].forEach(v=>{o+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--line')}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="${css('--muted')}">${Math.round(v)}</text>`;});
+  for(let m=Math.ceil(x0/60)*60;m<=x1;m+=60){const t=(toMin(d.kickoff)+m)%1440; o+=`<text x="${X(m)}" y="${H-6}" text-anchor="middle" font-size="11" fill="${css('--muted')}">${fmt(`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`)}</text>`;}
+  if(cmp.length) o+=`<polyline points="${cmp.map(p=>`${X(p[0])},${Y(p[1])}`).join(' ')}" fill="none" stroke="${css('--muted')}" stroke-width="2" stroke-dasharray="6 5" opacity=".8"/>`;
+  const g=d.game||{};
+  [['q4','4th Q',10],['whistle','Final',24]].forEach(([k,lab,dy])=>{ if(!g[k]) return; const m=afterKick(d,g[k]); if(m<x0||m>x1) return;
+    o+=`<line x1="${X(m)}" x2="${X(m)}" y1="${T}" y2="${H-B}" stroke="${css('--ink')}" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55"/><text x="${X(m)+4}" y="${T+dy}" font-size="11" font-weight="700" stroke="${css('--card')}" stroke-width="3" paint-order="stroke" fill="${css('--ink')}">${lab} ${fmt(g[k])}</text>`;});
+  const pts=cur.map(p=>`${X(p[0])},${Y(p[1])}`).join(' ');
+  o+=`<polyline points="${X(cur[0][0])},${Y(0)} ${pts} ${X(cur[cur.length-1][0])},${Y(0)}" fill="${css('--garnet')}" opacity=".12"/>`;
+  o+=`<polyline points="${pts}" fill="none" stroke="${css('--garnet')}" stroke-width="2.6" stroke-linejoin="round"/>`;
+  const lp=cur[cur.length-1]; o+=`<circle cx="${X(lp[0])}" cy="${Y(lp[1])}" r="4.5" fill="${css('--garnet')}"/>`;
+  o+=`<text x="${L}" y="${T-3}" font-size="11" fill="${css('--muted')}">extra minutes</text>`;
+  svg.innerHTML=o;
+  const key=document.getElementById('cmpkey');
+  if(cmp.length){key.hidden=false; key.innerHTML=`<span style="color:${css('--garnet')};font-weight:700">━</span> ${esc(d.title)} &nbsp; <span style="color:${css('--muted')}">┅</span> ${esc(CMP._title)}, lined up by time after kickoff`;} else key.hidden=true;
+  // banner
+  const vs=document.getElementById('vs');
+  if(!cmp.length){vs.hidden=true;return;}
+  const m=lp[0], near=cmp.reduce((a,p)=>Math.abs(p[0]-m)<Math.abs(a[0]-m)?p:a,cmp[0]);
+  if(Math.abs(near[0]-m)>10){vs.hidden=true;return;}
+  const c=near[1], v=lp[1]; let txt;
+  if(v<3&&c<3) txt=`Both nights were nearly clear at this point, ${hmm(m)} after kickoff.`;
+  else if(c<3) txt=`<b>${Math.round(v)}</b> extra minutes now. ${esc(CMP._title)} was nearly clear at this point (${hmm(m)} after kickoff).`;
+  else{const pct=Math.round((v-c)/c*100);
+    txt=Math.abs(pct)<10?`<b>About the same</b> as ${esc(CMP._title)} at this point`:`<b>${Math.abs(pct)}% ${pct<0?'lighter':'heavier'}</b> than ${esc(CMP._title)} at this point`;
+    txt+=`: ${Math.round(v)} vs ${Math.round(c)} extra minutes, ${hmm(m)} after kickoff.`;}
+  vs.hidden=false; document.getElementById('vstext').innerHTML=txt;
+}
+
+async function tick(){ DATA=await load(); AT=null;
+  if(CURRENT==='live'&&DATA&&DATA.title){const dd=DATA.date||(DATA.run||'').slice(0,10); LIVE_TITLE=DATA.title+(dd?', '+new Date(dd+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''); const o=document.querySelector('#game option[value="live"]'); if(o) o.textContent=LIVE_TITLE+' (live)';}
+  await loadCmp(); show(); }
+function show(){
+  const sl=document.getElementById('slider'), box=document.getElementById('replay');
+  if(!DATA||!DATA.series||!DATA.series.length||CURRENT==='live'){box.hidden=true; render(DATA); return;}
+  box.hidden=false; sl.max=DATA.series.length-1; if(AT==null) AT=sl.max; sl.value=AT;
+  document.getElementById('slidert').textContent=fmt(DATA.series[AT].t);
+  render(AT==sl.max?DATA:snapshot(DATA,AT));
+}
+// Past games: rebuild the map and table as they stood at an earlier check (needs per-road history).
+function snapshot(d,i){
+  const s=d.series.slice(0,i+1), out=Object.assign({},d,{series:s});
+  if(d.road_hist){
+    const ex=h=>h?+Math.max(0,h[0]-h[1]).toFixed(1):null;
+    out.roads=d.roads.map(r=>{const h=d.road_hist[r.id]; if(!h||!h[i]) return Object.assign({},r,{now_min:null,normal_min:null,extra_min:null,trend:0});
+      const v=ex(h[i]), pv=i&&h[i-1]?ex(h[i-1]):v;
+      let pk=0,pi=0; h.slice(0,i+1).forEach((x,k)=>{const e=ex(x); if(e!=null&&e>pk){pk=e;pi=k;}});
+      return Object.assign({},r,{now_min:h[i][0],normal_min:h[i][1],extra_min:v,trend:+(v-pv).toFixed(1),peak_extra_min:pk,peak_at:s[pi].t});});
+  }
+  out.peak=s.reduce((a,b)=>b.extra_min>a.extra_min?b:a,s[0]);
+  out.updated=d.updated.slice(0,11)+s[i].t;
+  return out;
+}
+document.getElementById('refresh').addEventListener('click',tick);
+document.getElementById('slider').addEventListener('input',e=>{AT=+e.target.value; show();});
+document.getElementById('game').addEventListener('change',e=>{CURRENT=e.target.value;
+  const u=new URL(location); if(CURRENT==='live')u.searchParams.delete('game'); else u.searchParams.set('game',CURRENT); history.replaceState(null,'',u); tick();
+  try{ if(window.goatcounter&&window.goatcounter.count) window.goatcounter.count({path:'/gameday-live/game/'+CURRENT, title:'Picked game: '+CURRENT, event:true}); }catch(e){} });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',show);
+CURRENT=new URLSearchParams(location.search).get('game')||'live';
+loadGames().then(tick);
+setInterval(()=>{ if(CURRENT==='live') tick(); },90000);
+setInterval(loadGames,600000);
+</script>
+</body>
+</html>
